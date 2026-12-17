@@ -1,9 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 
-/**
- * Loading spinner component shown while auth state is resolving
- */
 const AuthLoadingScreen = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -18,15 +15,11 @@ const AuthLoadingScreen = () => {
 const ProtectedRoute = ({ allowedRoles, children }) => {
   const { isAuthenticated, isLoading, role } = useAuth();
   const location = useLocation();
-
-  // Priority 1: Still loading auth state
   if (isLoading) {
     return <AuthLoadingScreen />;
   }
 
-  // Priority 2: Not authenticated at all
   if (!isAuthenticated) {
-    // Redirect to login, preserving the attempted location
     return (
       <Navigate
         to="/"
@@ -35,16 +28,12 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
       />
     );
   }
-
-  // Priority 3: Authenticated but wrong role
   if (allowedRoles && Array.isArray(allowedRoles) && allowedRoles.length > 0) {
     if (!role || !allowedRoles.includes(role)) {
-      // User is logged in but doesn't have the required role
       return <Navigate to="/unauthorized" replace />;
     }
   }
 
-  // Priority 4: All checks passed - render children
   return children;
 };
 
