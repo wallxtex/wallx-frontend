@@ -9,10 +9,7 @@ import { getRoleFromToken, getCurrentToken, storeToken, clearToken } from "../ut
 import { tokenStorage } from "../utils/helpers/handlers/tokenStorage";
 
 const AuthContext = createContext(null);
-/**
- * Initialize auth state from localStorage
- * This runs synchronously to prevent flicker on page load
-*/
+
 const initializeAuth = () => {
   const token = getCurrentToken();
   if (!token) {
@@ -22,12 +19,10 @@ const initializeAuth = () => {
       isAuthenticated: false,
     };
   }
-  // Token exists and structure is valid
-  // Extract role (even if token is expired - getApiToken will refresh it)
+ 
   const role = getRoleFromToken(token);
 
   if (!role) {
-    // Token has no valid role - clear it
     clearToken();
     return {
       token: null,
@@ -39,24 +34,16 @@ const initializeAuth = () => {
   return {
     token,
     role,
-    isAuthenticated: true, // Keep user authenticated, token will auto-refresh
+    isAuthenticated: true, 
   };
 };
 
-/**
- * AuthProvider Component
- * Wraps the app and provides authentication context
- */
 export const AuthProvider = ({ children }) => {
-  // Lazy initialization - runs only once on mount, synchronously
   const [authState, setAuthState] = useState(() => ({
     ...initializeAuth(),
     isLoading: false,
   }));
 
-  /**
-   * Check and refresh token if expired on mount
-   */
   useEffect(() => {
     const refreshTokenIfNeeded = async () => {
       const token = tokenStorage.getToken();
@@ -70,8 +57,6 @@ export const AuthProvider = ({ children }) => {
         logout();
         return;
       }
-
-      // If token is expired, refresh it
       if (expired) {
         console.log('[AuthContext] Token expired on mount, refreshing...');
         
@@ -84,8 +69,6 @@ export const AuthProvider = ({ children }) => {
             logout();
             return;
           }
-
-          // Import refresh endpoints
           const refreshEndpoints = {
             dealer: "/auth/dealer/refresh-token",
             painter: "/auth/painter/refresh-token",
@@ -100,7 +83,6 @@ export const AuthProvider = ({ children }) => {
             return;
           }
 
-          // Make refresh request (using fetch to avoid axios circular dependency)
           const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}${endpoint}`, {
             method: 'POST',
             credentials: 'include',
@@ -126,15 +108,13 @@ export const AuthProvider = ({ children }) => {
             return;
           }
 
-          // Store new tokens
           tokenStorage.setToken(newToken);
           if (newRefreshToken) {
             localStorage.setItem('refreshToken', newRefreshToken);
           }
 
           console.log('[AuthContext] Token refreshed successfully on mount');
-          
-          // Update state
+
           setAuthState({
             token: newToken,
             role,
@@ -151,10 +131,6 @@ export const AuthProvider = ({ children }) => {
     refreshTokenIfNeeded();
   }, []);
 
-  /**
-   * Login function - stores token and updates auth state
-   * @param {string} token - JWT token from backend
-   */
   const login = useCallback((token) => {
     if (!token || typeof token !== "string") {
       console.error("Invalid token provided to login");
@@ -184,9 +160,6 @@ export const AuthProvider = ({ children }) => {
     });
   }, []);
 
-  /**
-   * Logout function - clears token and resets state
-   */
   const logout = useCallback(() => {
     // Clear storage using tokenUtils
     clearToken();
@@ -200,9 +173,6 @@ export const AuthProvider = ({ children }) => {
     });
   }, []);
 
-  /**
-   * Listen for storage events to sync auth state across tabs
-   */
   useEffect(() => {
     const handleStorageChange = (event) => {
       // Only respond to changes to our token key
@@ -222,9 +192,6 @@ export const AuthProvider = ({ children }) => {
         });
         return;
       }
-
-      // Token was added/changed (login in another tab)
-      // Check structure validity only (not expiry)
       const { valid, payload } = tokenStorage.getPayload(newToken);
       
       if (valid && payload) {
@@ -277,9 +244,6 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-/**
- * useAuth hook - Access authentication context
- */
 export const useAuth = () => {
   const context = useContext(AuthContext);
 
